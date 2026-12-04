@@ -20,4 +20,17 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(second.difficulty, .skilled)
         XCTAssertEqual(second.maxThinkTimeSeconds, 10)
     }
+
+    func testSoundEnabledDefaultsToTrueAndPersists() {
+        let suite = "AppSettingsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let first = AppSettings(defaults: defaults)
+        XCTAssertTrue(first.soundEnabled)
+
+        first.soundEnabled = false
+        let second = AppSettings(defaults: defaults)
+        XCTAssertFalse(second.soundEnabled)
+    }
 }
