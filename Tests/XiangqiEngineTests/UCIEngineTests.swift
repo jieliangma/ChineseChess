@@ -37,6 +37,52 @@ final class UCIEngineTests: XCTestCase {
         )
     }
 
+    func testStopWaitsForPendingBestMoveBeforeNewGame() async throws {
+        let stub = try makeSlowStubEngine()
+        defer { try? FileManager.default.removeItem(at: stub) }
+
+        let engine = UCIEngine(executableURL: stub, networkURL: stub)
+        try await engine.start(threads: 1, hashMB: 16)
+
+        let (infos, infoContinuation) = AsyncStream<Void>.makeStream()
+        let searchTask = Task {
+            try await engine.search(moves: [], limit: .depth(1), multiPV: 1) { _ in
+                infoContinuation.yield()
+            }
+        }
+
+        var iterator = infos.makeAsyncIterator()
+        _ = await iterator.next()
+
+        await engine.stop()
+        try await engine.newGame()
+
+        _ = try? await searchTask.value
+        await engine.quit()
+    }
+
+    func testStopAfterClosedStdinDoesNotCrash() async throws {
+        let stub = try makeClosedStdinStubEngine()
+        defer { try? FileManager.default.removeItem(at: stub) }
+
+        let engine = UCIEngine(executableURL: stub, networkURL: stub)
+        try await engine.start(threads: 1, hashMB: 16)
+
+        let (infos, infoContinuation) = AsyncStream<Void>.makeStream()
+        let searchTask = Task {
+            try await engine.search(moves: [], limit: .depth(1), multiPV: 1) { _ in
+                infoContinuation.yield()
+            }
+        }
+
+        var iterator = infos.makeAsyncIterator()
+        _ = await iterator.next()
+
+        await engine.stop()
+        await engine.quit()
+        _ = try? await searchTask.value
+    }
+
     private func makeStubEngine() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("pikafish-stub-\(UUID().uuidString).sh")
@@ -61,6 +107,69 @@ final class UCIEngineTests: XCTestCase {
               ;;
             quit)
               exit 0
+              ;;
+          esac
+        done
+        """
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o755],
+            ofItemAtPath: url.path
+        )
+        return url
+    }
+
+    private func makeSlowStubEngine() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pikafish-slow-\(UUID().uuidString).sh")
+        let script = """
+        #!/bin/sh
+        while IFS= read -r line; do
+          case "$line" in
+            uci)
+              printf 'id name Slow Stub\\n'
+              printf 'uciok\\n'
+              ;;
+            isready)
+              printf 'readyok\\n'
+              ;;
+            go*)
+              printf 'info depth 1 seldepth 1 multipv 1 score cp 0 nodes 1 pv h2e2\\n'
+              sleep 0.35
+              printf 'bestmove h2e2\\n'
+              ;;
+            quit)
+              exit 0
+              ;;
+          esac
+        done
+        """
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o755],
+            ofItemAtPath: url.path
+        )
+        return url
+    }
+
+    private func makeClosedStdinStubEngine() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pikafish-closed-stdin-\(UUID().uuidString).sh")
+        let script = """
+        #!/bin/sh
+        while IFS= read -r line; do
+          case "$line" in
+            uci)
+              printf 'id name Closed Stdin Stub\\n'
+              printf 'uciok\\n'
+              ;;
+            isready)
+              printf 'readyok\\n'
+              ;;
+            go*)
+              printf 'info depth 1 seldepth 1 multipv 1 score cp 0 nodes 1 pv h2e2\\n'
+              exec 0<&-
+              sleep 100
               ;;
           esac
         done

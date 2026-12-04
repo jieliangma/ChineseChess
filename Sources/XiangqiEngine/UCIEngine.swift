@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XiangqiCore
 
@@ -48,6 +49,7 @@ public actor UCIEngine: EngineProtocol {
 
     private var startupWait: StartupWait?
     private var activeSearch: SearchContext?
+    private var stopWaiters: [CheckedContinuation<Void, Never>] = []
 
     public init(executableURL: URL, networkURL: URL) {
         self.executableURL = executableURL
@@ -60,6 +62,9 @@ public actor UCIEngine: EngineProtocol {
         guard FileManager.default.isExecutableFile(atPath: executableURL.path) else {
             throw EngineError.launchFailed("找不到引擎：\(executableURL.path)")
         }
+
+        // A dead engine pipe must surface as a recoverable error, not kill the app.
+        _ = Darwin.signal(SIGPIPE, SIG_IGN)
 
         let process = Process()
         process.executableURL = executableURL
@@ -165,16 +170,25 @@ public actor UCIEngine: EngineProtocol {
             }
             await self?.abortSearch(search)
         }
+
+        await withCheckedContinuation { continuation in
+            if activeSearch == nil {
+                continuation.resume()
+            } else {
+                stopWaiters.append(continuation)
+            }
+        }
     }
 
     public func quit() async {
-        guard process != nil else {
+        guard let process, process.isRunning else {
+            teardown()
             return
         }
 
         send("quit")
         try? await Task.sleep(for: .milliseconds(200))
-        if let process, process.isRunning {
+        if process.isRunning {
             process.terminate()
         }
         teardown()
@@ -205,10 +219,16 @@ public actor UCIEngine: EngineProtocol {
     }
 
     private func send(_ command: String) {
-        guard let inputPipe else {
+        guard let process, process.isRunning, let inputPipe else {
             return
         }
-        inputPipe.fileHandleForWriting.write(Data((command + "\n").utf8))
+        do {
+            try inputPipe.fileHandleForWriting.write(
+                contentsOf: Data((command + "\n").utf8)
+            )
+        } catch {
+            // The termination handler reports the engine failure to the caller.
+        }
     }
 
     private func consume(_ data: Data) {
@@ -267,6 +287,7 @@ public actor UCIEngine: EngineProtocol {
 
         guard let move else {
             search.finish(.failure(EngineError.noBestMove))
+            resumeStopWaiters()
             return
         }
 
@@ -281,6 +302,7 @@ public actor UCIEngine: EngineProtocol {
         }
 
         search.finish(.success(EngineSearchResult(bestMove: move, candidates: candidates)))
+        resumeStopWaiters()
     }
 
     private func abortSearch(_ search: SearchContext) {
@@ -290,6 +312,18 @@ public actor UCIEngine: EngineProtocol {
         activeSearch = nil
         search.finish(.failure(EngineError.timeout))
         terminateProcess()
+        resumeStopWaiters()
+    }
+
+    private func resumeStopWaiters() {
+        guard !stopWaiters.isEmpty else {
+            return
+        }
+        let waiters = stopWaiters
+        stopWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
     }
 
     private func terminateProcess() {
@@ -313,6 +347,7 @@ public actor UCIEngine: EngineProtocol {
             activeSearch = nil
             search.finish(.failure(EngineError.terminated(status)))
         }
+        resumeStopWaiters()
     }
 
     private func teardown() {
@@ -329,6 +364,7 @@ public actor UCIEngine: EngineProtocol {
             activeSearch = nil
             search.finish(.failure(EngineError.notRunning))
         }
+        resumeStopWaiters()
     }
 
     private func cleanupProcessState() {
