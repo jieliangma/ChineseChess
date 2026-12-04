@@ -1,9 +1,17 @@
+import AppKit
 import SwiftUI
 import XiangqiEngine
 import XiangqiGame
 
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
 @main
 struct YiApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var settings: AppSettings
     @State private var viewModel: GameViewModel
 
