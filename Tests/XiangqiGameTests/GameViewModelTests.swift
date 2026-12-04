@@ -103,6 +103,115 @@ final class GameViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isThinking)
     }
 
+    func testPlayerMovePlaysMoveSound() async {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        vm.tap(Square(uci: "h2")!)
+        vm.tap(Square(uci: "e2")!)
+
+        XCTAssertEqual(sound.played, [.move])
+    }
+
+    func testPlayerCapturePlaysCaptureSound() async {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        // 炮二打马：h7 的黑炮正好作炮架。
+        vm.tap(Square(uci: "h2")!)
+        vm.tap(Square(uci: "h9")!)
+
+        XCTAssertEqual(sound.played, [.capture])
+    }
+
+    func testDisabledSoundPlaysNothing() async {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        settings.soundEnabled = false
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        vm.tap(Square(uci: "h2")!)
+        vm.tap(Square(uci: "e2")!)
+
+        XCTAssertTrue(sound.played.isEmpty)
+    }
+
+    func testComputerMovePlaysMoveSound() async throws {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startEngine()
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        vm.tap(Square(uci: "h2")!)
+        vm.tap(Square(uci: "e2")!)
+        try await waitUntil { vm.state.history.count == 2 }
+
+        XCTAssertEqual(sound.played, [.move, .move])
+    }
+
+    func testHintStaysSilent() async {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h2e2")!,
+            candidates: [Move(uci: "h2e2")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startEngine()
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.hint()
+
+        XCTAssertEqual(vm.hintMove, Move(uci: "h2e2"))
+        XCTAssertTrue(sound.played.isEmpty)
+    }
+
+    func testUndoAndNewGameStaySilent() async throws {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let sound = RecordingSoundPlayer()
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
+
+        await vm.startEngine()
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+
+        vm.tap(Square(uci: "h2")!)
+        vm.tap(Square(uci: "e2")!)
+        try await waitUntil { vm.state.history.count == 2 }
+        XCTAssertEqual(sound.played, [.move, .move])
+
+        await vm.undo()
+        XCTAssertEqual(sound.played, [.move, .move])
+
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        XCTAssertEqual(sound.played, [.move, .move])
+    }
+
     private func waitUntil(
         timeout: TimeInterval = 2,
         _ condition: @MainActor () -> Bool
@@ -181,4 +290,13 @@ private enum TestError: Error {
     case timeout
     case startFailed
     case searchFailed
+}
+
+@MainActor
+private final class RecordingSoundPlayer: MoveSoundPlaying {
+    private(set) var played: [MoveSound] = []
+
+    func play(_ sound: MoveSound) {
+        played.append(sound)
+    }
 }

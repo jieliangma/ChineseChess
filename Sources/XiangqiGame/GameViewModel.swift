@@ -26,6 +26,7 @@ public final class GameViewModel {
     public let settings: AppSettings
 
     private let makeEngine: @MainActor () throws -> any EngineProtocol
+    private let soundPlayer: (any MoveSoundPlaying)?
     private var engine: (any EngineProtocol)?
     private var searchGeneration = 0
     private var engineRestartAttempted = false
@@ -37,10 +38,12 @@ public final class GameViewModel {
 
     public init(
         settings: AppSettings,
-        makeEngine: @escaping @MainActor () throws -> any EngineProtocol
+        makeEngine: @escaping @MainActor () throws -> any EngineProtocol,
+        soundPlayer: (any MoveSoundPlaying)? = nil
     ) {
         self.settings = settings
         self.makeEngine = makeEngine
+        self.soundPlayer = soundPlayer
         self.difficulty = settings.difficulty
     }
 
@@ -119,7 +122,8 @@ public final class GameViewModel {
         }
 
         do {
-            _ = try state.makeMove(move)
+            let record = try state.makeMove(move)
+            playSound(for: record)
             selectedSquare = nil
             legalTargets = []
             hintMove = nil
@@ -283,6 +287,13 @@ public final class GameViewModel {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    private func playSound(for record: MoveRecord) {
+        guard settings.soundEnabled else {
+            return
+        }
+        soundPlayer?.play(record.captured == nil ? .move : .capture)
+    }
+
     private func triggerComputerMoveIfNeeded() {
         guard engineReady,
               engine != nil,
@@ -371,7 +382,8 @@ public final class GameViewModel {
             }
 
             do {
-                _ = try state.makeMove(chosen)
+                let record = try state.makeMove(chosen)
+                playSound(for: record)
             } catch {
                 isThinking = false
                 errorMessage = "无法应用引擎走法"
