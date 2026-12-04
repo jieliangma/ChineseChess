@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+dist/
+.research/
+.superpowers/
+Vendor/Pikafish/pikafish
+Vendor/Pikafish/pikafish.nnue
+Resources/AppIcon.iconset/
+.DS_Store
