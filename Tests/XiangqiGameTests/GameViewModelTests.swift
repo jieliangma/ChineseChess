@@ -43,6 +43,32 @@ final class GameViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isThinking)
     }
 
+    func testPlayerSideIsAlwaysAtTop() async {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let fake = FakeEngine(result: EngineSearchResult(
+            bestMove: Move(uci: "h9g7")!,
+            candidates: [Move(uci: "h9g7")!]
+        ))
+        let vm = GameViewModel(settings: settings, makeEngine: { fake })
+
+        // Default: the human plays Red, so Red is at the top.
+        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), .red)
+
+        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), vm.playerSide)
+
+        // The human plays Black, so Black is at the top even though the
+        // computer (Red) moves first.
+        await vm.startNewGame(playerSide: .black, difficulty: .grandmaster)
+        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), vm.playerSide)
+    }
+
+    /// Mirrors `BoardGeometry`: an unflipped board shows Black at the top,
+    /// while a flipped board shows Red at the top.
+    private func sideAtTop(flipped: Bool) -> Side {
+        flipped ? .red : .black
+    }
+
     func testHintReturnsLegalMove() async throws {
         let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         let fake = FakeEngine(result: EngineSearchResult(

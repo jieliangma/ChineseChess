@@ -6,6 +6,13 @@ struct GameView: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            SidebarView(viewModel: viewModel)
+                .frame(width: 320)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(.ultraThinMaterial)
+
+            Divider()
+
             BoardView(
                 board: viewModel.state.board,
                 sideToMove: viewModel.state.sideToMove,
@@ -21,13 +28,6 @@ struct GameView: View {
             .aspectRatio(0.92, contentMode: .fit)
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            Divider()
-
-            SidebarView(viewModel: viewModel)
-                .frame(width: 320)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .background(.ultraThinMaterial)
         }
         .frame(minWidth: 1000, minHeight: 760)
         .toolbar {
