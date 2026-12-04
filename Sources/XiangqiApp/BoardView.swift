@@ -11,7 +11,12 @@ struct BoardView: View {
     let hintMove: Move?
     let isInCheck: Bool
     let flipped: Bool
+    let moveCount: Int
     let onTap: (Square) -> Void
+
+    @State private var animatedMove: Move?
+    @State private var animationProgress: CGFloat = 1
+    @State private var animationGeneration = 0
 
     private struct PositionedPiece: Identifiable {
         let square: Square
@@ -40,6 +45,7 @@ struct BoardView: View {
 
                 lastMoveMarkers(geometry)
                 pieces(geometry)
+                animatedPiece(geometry)
                 legalMoveMarkers(geometry)
                 hintArrow(geometry)
                 hitGrid(geometry)
@@ -50,6 +56,14 @@ struct BoardView: View {
                     .stroke(Theme.boardEdge.opacity(0.55), lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.25), radius: 14, y: 8)
+        }
+        .onChange(of: moveCount) { oldCount, newCount in
+            guard newCount > oldCount, let lastMove else {
+                animationGeneration += 1
+                animatedMove = nil
+                return
+            }
+            startAnimation(lastMove)
         }
     }
 
@@ -171,17 +185,51 @@ struct BoardView: View {
 
     private func pieces(_ geometry: BoardGeometry) -> some View {
         ForEach(positionedPieces) { item in
-            PieceView(
-                piece: item.piece,
-                diameter: geometry.pieceDiameter,
-                isSelected: item.square == selectedSquare,
-                isCheck: isInCheck
-                    && item.piece.kind == .king
-                    && item.piece.side == sideToMove
-            )
-            .position(geometry.point(for: item.square))
+            if item.square != animatedMove?.to {
+                PieceView(
+                    piece: item.piece,
+                    diameter: geometry.pieceDiameter,
+                    isSelected: item.square == selectedSquare,
+                    isCheck: isInCheck
+                        && item.piece.kind == .king
+                        && item.piece.side == sideToMove
+                )
+                .position(geometry.point(for: item.square))
+            }
         }
         .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func animatedPiece(_ geometry: BoardGeometry) -> some View {
+        if let animatedMove, let piece = board[animatedMove.to] {
+            let from = geometry.point(for: animatedMove.from)
+            let to = geometry.point(for: animatedMove.to)
+            PieceView(piece: piece, diameter: geometry.pieceDiameter)
+                .position(
+                    x: from.x + (to.x - from.x) * animationProgress,
+                    y: from.y + (to.y - from.y) * animationProgress
+                )
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func startAnimation(_ move: Move) {
+        animationGeneration += 1
+        let generation = animationGeneration
+        animatedMove = move
+        animationProgress = 0
+
+        withAnimation(.easeInOut(duration: 0.18)) {
+            animationProgress = 1
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+            if generation == animationGeneration {
+                animatedMove = nil
+            }
+        }
     }
 
     private func legalMoveMarkers(_ geometry: BoardGeometry) -> some View {
