@@ -10,6 +10,7 @@ struct YiApp: App {
     @MainActor
     init() {
         let settings = AppSettings()
+        let soundPlayer = WoodSoundPlayer()
         _settings = State(initialValue: settings)
         _viewModel = State(initialValue: GameViewModel(
             settings: settings,
@@ -19,7 +20,8 @@ struct YiApp: App {
                     executableURL: paths.executable,
                     networkURL: paths.network
                 )
-            }
+            },
+            soundPlayer: soundPlayer
         ))
     }
 
