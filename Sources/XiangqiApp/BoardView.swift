@@ -1,0 +1,285 @@
+import Foundation
+import SwiftUI
+import XiangqiCore
+
+struct BoardView: View {
+    let board: Board
+    let sideToMove: Side
+    let selectedSquare: Square?
+    let legalTargets: Set<Square>
+    let lastMove: Move?
+    let hintMove: Move?
+    let isInCheck: Bool
+    let flipped: Bool
+    let onTap: (Square) -> Void
+
+    private struct PositionedPiece: Identifiable {
+        let square: Square
+        let piece: Piece
+
+        var id: Square { square }
+    }
+
+    private var positionedPieces: [PositionedPiece] {
+        (board.squares(for: .red) + board.squares(for: .black))
+            .map { PositionedPiece(square: $0.0, piece: $0.1) }
+            .sorted { $0.square.index < $1.square.index }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let geometry = BoardGeometry(size: proxy.size, flipped: flipped)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Theme.boardGradient)
+
+                Canvas { context, _ in
+                    drawBoard(&context, geometry: geometry)
+                }
+
+                lastMoveMarkers(geometry)
+                pieces(geometry)
+                legalMoveMarkers(geometry)
+                hintArrow(geometry)
+                hitGrid(geometry)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Theme.boardEdge.opacity(0.55), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 14, y: 8)
+        }
+    }
+
+    private func drawBoard(_ context: inout GraphicsContext, geometry: BoardGeometry) {
+        let cell = geometry.cell
+
+        var grid = Path()
+        for rank in 0...9 {
+            grid.move(to: geometry.point(file: 0, rank: rank))
+            grid.addLine(to: geometry.point(file: 8, rank: rank))
+        }
+        for file in 0...8 {
+            if file == 0 || file == 8 {
+                grid.move(to: geometry.point(file: file, rank: 0))
+                grid.addLine(to: geometry.point(file: file, rank: 9))
+            } else {
+                grid.move(to: geometry.point(file: file, rank: 0))
+                grid.addLine(to: geometry.point(file: file, rank: 4))
+                grid.move(to: geometry.point(file: file, rank: 5))
+                grid.addLine(to: geometry.point(file: file, rank: 9))
+            }
+        }
+        context.stroke(
+            grid,
+            with: .color(Theme.boardLine),
+            lineWidth: max(1, cell * 0.018)
+        )
+
+        let border = geometry.gridRect.insetBy(dx: -cell * 0.18, dy: -cell * 0.18)
+        context.stroke(
+            Path(roundedRect: border, cornerRadius: cell * 0.05),
+            with: .color(Theme.boardLine.opacity(0.82)),
+            lineWidth: max(1.5, cell * 0.03)
+        )
+
+        var palace = Path()
+        for (top, bottom) in [(0, 2), (7, 9)] {
+            palace.move(to: geometry.point(file: 3, rank: top))
+            palace.addLine(to: geometry.point(file: 5, rank: bottom))
+            palace.move(to: geometry.point(file: 5, rank: top))
+            palace.addLine(to: geometry.point(file: 3, rank: bottom))
+        }
+        context.stroke(
+            palace,
+            with: .color(Theme.boardLine),
+            lineWidth: max(1, cell * 0.018)
+        )
+
+        let markedPoints = [
+            (1, 2), (7, 2), (1, 7), (7, 7),
+            (0, 3), (2, 3), (4, 3), (6, 3), (8, 3),
+            (0, 6), (2, 6), (4, 6), (6, 6), (8, 6)
+        ]
+        for (file, rank) in markedPoints {
+            drawPositionMark(&context, geometry: geometry, file: file, rank: rank)
+        }
+
+        let riverY = (
+            geometry.point(file: 4, rank: 4).y
+                + geometry.point(file: 4, rank: 5).y
+        ) / 2
+        let riverFont = Font.custom("Kaiti SC", size: cell * 0.34)
+        let riverColor = Theme.boardLine.opacity(0.8)
+
+        context.draw(
+            Text("楚 河")
+                .font(riverFont)
+                .foregroundStyle(riverColor),
+            at: CGPoint(x: geometry.origin.x + cell * 2.5, y: riverY)
+        )
+        context.draw(
+            Text("汉 界")
+                .font(riverFont)
+                .foregroundStyle(riverColor),
+            at: CGPoint(x: geometry.origin.x + cell * 5.5, y: riverY)
+        )
+    }
+
+    private func drawPositionMark(
+        _ context: inout GraphicsContext,
+        geometry: BoardGeometry,
+        file: Int,
+        rank: Int
+    ) {
+        let point = geometry.point(file: file, rank: rank)
+        let gap = geometry.cell * 0.06
+        let arm = geometry.cell * 0.13
+        var path = Path()
+
+        for (dx, dy) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
+            let corner = CGPoint(
+                x: point.x + CGFloat(dx) * gap,
+                y: point.y + CGFloat(dy) * gap
+            )
+            path.move(to: CGPoint(x: corner.x - CGFloat(dx) * arm, y: corner.y))
+            path.addLine(to: corner)
+            path.addLine(to: CGPoint(x: corner.x, y: corner.y - CGFloat(dy) * arm))
+        }
+
+        context.stroke(
+            path,
+            with: .color(Theme.boardLine.opacity(0.5)),
+            lineWidth: max(1, geometry.cell * 0.011)
+        )
+    }
+
+    @ViewBuilder
+    private func lastMoveMarkers(_ geometry: BoardGeometry) -> some View {
+        if let lastMove {
+            ForEach([lastMove.from, lastMove.to], id: \.self) { square in
+                Circle()
+                    .stroke(Theme.gold.opacity(0.9), lineWidth: max(2, geometry.cell * 0.035))
+                    .frame(width: geometry.cell * 0.92, height: geometry.cell * 0.92)
+                    .position(geometry.point(for: square))
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func pieces(_ geometry: BoardGeometry) -> some View {
+        ForEach(positionedPieces) { item in
+            PieceView(
+                piece: item.piece,
+                diameter: geometry.pieceDiameter,
+                isSelected: item.square == selectedSquare,
+                isCheck: isInCheck
+                    && item.piece.kind == .king
+                    && item.piece.side == sideToMove
+            )
+            .position(geometry.point(for: item.square))
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func legalMoveMarkers(_ geometry: BoardGeometry) -> some View {
+        ForEach(
+            Array(legalTargets).sorted { $0.index < $1.index },
+            id: \.self
+        ) { square in
+            if board[square] == nil {
+                Circle()
+                    .fill(Theme.gold.opacity(0.82))
+                    .frame(width: geometry.cell * 0.18, height: geometry.cell * 0.18)
+                    .position(geometry.point(for: square))
+            } else {
+                Circle()
+                    .stroke(Theme.gold, lineWidth: max(2, geometry.cell * 0.035))
+                    .frame(width: geometry.cell * 0.86, height: geometry.cell * 0.86)
+                    .position(geometry.point(for: square))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func hintArrow(_ geometry: BoardGeometry) -> some View {
+        if let hintMove {
+            Canvas { context, _ in
+                let from = geometry.point(for: hintMove.from)
+                let to = geometry.point(for: hintMove.to)
+                let lineWidth = max(3, geometry.cell * 0.06)
+
+                var line = Path()
+                line.move(to: from)
+                line.addLine(to: to)
+                context.stroke(
+                    line,
+                    with: .color(Theme.gold.opacity(0.7)),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+
+                let angle = atan2(
+                    Double(to.y - from.y),
+                    Double(to.x - from.x)
+                )
+                let headLength = geometry.cell * 0.32
+                let spread = Double.pi / 7
+
+                var head = Path()
+                head.move(to: to)
+                head.addLine(to: CGPoint(
+                    x: to.x - headLength * CGFloat(cos(angle - spread)),
+                    y: to.y - headLength * CGFloat(sin(angle - spread))
+                ))
+                head.addLine(to: CGPoint(
+                    x: to.x - headLength * CGFloat(cos(angle + spread)),
+                    y: to.y - headLength * CGFloat(sin(angle + spread))
+                ))
+                head.closeSubpath()
+                context.fill(head, with: .color(Theme.gold.opacity(0.8)))
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func hitGrid(_ geometry: BoardGeometry) -> some View {
+        ForEach(0..<90, id: \.self) { index in
+            let square = Square(file: index % 9, rank: index / 9)!
+            Color.clear
+                .frame(width: geometry.cell, height: geometry.cell)
+                .contentShape(Rectangle())
+                .position(geometry.point(for: square))
+                .onTapGesture {
+                    onTap(square)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(accessibilityLabel(for: square))
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    private func accessibilityLabel(for square: Square) -> String {
+        guard let piece = board[square] else {
+            return "空位"
+        }
+
+        let side = piece.side == .red ? "红" : "黑"
+        let file = piece.side == .red ? 9 - square.file : square.file + 1
+        return "\(side)\(pieceKindName(piece.kind)) \(file) 路"
+    }
+
+    private func pieceKindName(_ kind: PieceKind) -> String {
+        switch kind {
+        case .king: return "将"
+        case .advisor: return "士"
+        case .elephant: return "象"
+        case .horse: return "马"
+        case .rook: return "车"
+        case .cannon: return "炮"
+        case .pawn: return "兵"
+        }
+    }
+}
