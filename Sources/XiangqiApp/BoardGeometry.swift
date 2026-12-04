@@ -13,7 +13,7 @@ struct BoardGeometry {
         self.size = size
         self.flipped = flipped
 
-        let margin = max(12, min(size.width, size.height) * 0.045)
+        let margin = max(24, min(size.width, size.height) * 0.08)
         let usableWidth = max(size.width - 2 * margin, 1)
         let usableHeight = max(size.height - 2 * margin, 1)
         let cell = min(usableWidth / 8, usableHeight / 9)
@@ -38,7 +38,7 @@ struct BoardGeometry {
 
     func point(file: Int, rank: Int) -> CGPoint {
         let displayFile = flipped ? 8 - file : file
-        let displayRank = flipped ? rank : 9 - rank
+        let displayRank = flipped ? 9 - rank : rank
         return CGPoint(
             x: origin.x + CGFloat(displayFile) * cell,
             y: origin.y + CGFloat(displayRank) * cell
@@ -61,7 +61,7 @@ struct BoardGeometry {
         }
 
         let file = flipped ? 8 - displayFile : displayFile
-        let rank = flipped ? displayRank : 9 - displayRank
+        let rank = flipped ? 9 - displayRank : displayRank
         return Square(file: file, rank: rank)
     }
 }

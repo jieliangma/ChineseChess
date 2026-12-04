@@ -43,7 +43,10 @@ struct YiApp: App {
                     Task { await viewModel.undo() }
                 }
                 .keyboardShortcut("z", modifiers: .command)
-                .disabled(viewModel.state.history.isEmpty)
+                .disabled(
+                    viewModel.state.history.isEmpty
+                        || viewModel.state.result != nil
+                )
 
                 Button("翻转棋盘") {
                     viewModel.flipBoard()
@@ -64,14 +67,7 @@ struct YiApp: App {
         }
 
         Settings {
-            VStack(spacing: 8) {
-                Text("弈 · 设置")
-                    .font(.headline)
-                Text("设置面板将在下一步完成")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 360, height: 160)
+            SettingsView(settings: settings)
         }
     }
 }

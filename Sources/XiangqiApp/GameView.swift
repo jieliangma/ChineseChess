@@ -15,6 +15,7 @@ struct GameView: View {
                 hintMove: viewModel.hintMove,
                 isInCheck: viewModel.state.isInCheck,
                 flipped: viewModel.boardFlipped,
+                moveCount: viewModel.state.history.count,
                 onTap: { viewModel.tap($0) }
             )
             .aspectRatio(0.92, contentMode: .fit)
@@ -23,7 +24,7 @@ struct GameView: View {
 
             Divider()
 
-            infoPanel
+            SidebarView(viewModel: viewModel)
                 .frame(width: 320)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(.ultraThinMaterial)
@@ -43,7 +44,10 @@ struct GameView: View {
                 } label: {
                     Label("悔棋", systemImage: "arrow.uturn.backward")
                 }
-                .disabled(viewModel.state.history.isEmpty)
+                .disabled(
+                    viewModel.state.history.isEmpty
+                        || viewModel.state.result != nil
+                )
                 .help("悔棋")
 
                 Button {
@@ -67,6 +71,30 @@ struct GameView: View {
                 .help("提示")
             }
         }
+        .sheet(isPresented: $viewModel.isNewGamePresented) {
+            NewGameSheet(
+                viewModel: viewModel,
+                initialSide: viewModel.playerSide,
+                initialDifficulty: viewModel.difficulty
+            )
+        }
+        .overlay {
+            if let result = viewModel.state.result {
+                GameOverOverlay(
+                    result: result,
+                    playerSide: viewModel.playerSide
+                ) {
+                    Task {
+                        await viewModel.startNewGame(
+                            playerSide: viewModel.playerSide,
+                            difficulty: viewModel.difficulty
+                        )
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.state.result)
         .alert("引擎错误", isPresented: errorPresented) {
             Button("好", role: .cancel) {
                 viewModel.dismissError()
@@ -74,50 +102,6 @@ struct GameView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-    }
-
-    private var infoPanel: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("弈")
-                    .font(.system(size: 44, weight: .semibold, design: .serif))
-                Text("中国象棋")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            Text(viewModel.statusText)
-                .font(.title3.weight(.semibold))
-                .lineLimit(2)
-
-            if let engineStatus = viewModel.displayedEngineStatus {
-                Text(engineStatus)
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 24)
-
-            HStack(spacing: 8) {
-                Label(viewModel.difficulty.title, systemImage: "cpu")
-                Spacer()
-                Text(viewModel.playerSide == .red ? "你执红" : "你执黑")
-                    .foregroundStyle(.secondary)
-            }
-            .font(.callout)
-
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(viewModel.engineReady ? Color.green : Color.orange)
-                    .frame(width: 8, height: 8)
-                Text(viewModel.engineReady ? "引擎就绪" : "引擎准备中")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(24)
     }
 
     private var errorPresented: Binding<Bool> {
