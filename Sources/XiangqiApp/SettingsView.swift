@@ -27,6 +27,10 @@ struct SettingsView: View {
                 )
             }
 
+            Section("声音") {
+                Toggle("走子音效", isOn: $settings.soundEnabled)
+            }
+
             Section {
                 Text("线程数与哈希改动将在下次启动 App 时生效。")
                     .font(.caption)
@@ -35,6 +39,6 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        .frame(width: 440, height: 300)
+        .frame(width: 440, height: 360)
     }
 }
