@@ -40,6 +40,12 @@ public final class AppSettings {
         }
     }
 
+    public var soundEnabled: Bool {
+        didSet {
+            defaults.set(soundEnabled, forKey: Keys.soundEnabled)
+        }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -47,6 +53,7 @@ public final class AppSettings {
         static let maxThinkTime = "yi.settings.maxThinkTimeSeconds"
         static let threads = "yi.settings.threads"
         static let hashMB = "yi.settings.hashMB"
+        static let soundEnabled = "yi.settings.soundEnabled"
     }
 
     private static let allowedThinkTimes = [3, 5, 10, 20]
@@ -65,6 +72,9 @@ public final class AppSettings {
 
         let savedHash = defaults.object(forKey: Keys.hashMB) as? Int ?? 512
         hashMB = Self.clampHash(savedHash)
+
+        let savedSound = defaults.object(forKey: Keys.soundEnabled) as? Bool ?? true
+        soundEnabled = savedSound
     }
 
     private static func clampThinkTime(_ value: Int) -> Int {
