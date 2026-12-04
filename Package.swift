@@ -9,7 +9,8 @@ let package = Package(
     products: [
         .library(name: "XiangqiCore", targets: ["XiangqiCore"]),
         .library(name: "XiangqiEngine", targets: ["XiangqiEngine"]),
-        .library(name: "XiangqiGame", targets: ["XiangqiGame"])
+        .library(name: "XiangqiGame", targets: ["XiangqiGame"]),
+        .executable(name: "Yi", targets: ["XiangqiApp"])
     ],
     targets: [
         .target(name: "XiangqiCore"),
@@ -17,6 +18,10 @@ let package = Package(
         .target(
             name: "XiangqiGame",
             dependencies: ["XiangqiCore", "XiangqiEngine"]
+        ),
+        .executableTarget(
+            name: "XiangqiApp",
+            dependencies: ["XiangqiCore", "XiangqiEngine", "XiangqiGame"]
         ),
         .testTarget(name: "XiangqiCoreTests", dependencies: ["XiangqiCore"]),
         .testTarget(
