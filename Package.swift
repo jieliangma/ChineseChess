@@ -7,10 +7,16 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        .library(name: "XiangqiCore", targets: ["XiangqiCore"])
+        .library(name: "XiangqiCore", targets: ["XiangqiCore"]),
+        .library(name: "XiangqiEngine", targets: ["XiangqiEngine"])
     ],
     targets: [
         .target(name: "XiangqiCore"),
-        .testTarget(name: "XiangqiCoreTests", dependencies: ["XiangqiCore"])
+        .target(name: "XiangqiEngine", dependencies: ["XiangqiCore"]),
+        .testTarget(name: "XiangqiCoreTests", dependencies: ["XiangqiCore"]),
+        .testTarget(
+            name: "XiangqiEngineTests",
+            dependencies: ["XiangqiCore", "XiangqiEngine"]
+        )
     ]
 )
