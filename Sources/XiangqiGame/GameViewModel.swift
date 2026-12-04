@@ -16,7 +16,10 @@ public final class GameViewModel {
     public private(set) var hintMove: Move?
     public private(set) var engineInfo: EngineInfo?
     public private(set) var errorMessage: String?
-    public private(set) var boardFlipped = false
+    // The unflipped board has Red at the bottom and Black at the top.
+    // Flipping puts Red at the top. A new game flips it exactly when the
+    // human plays Red, so the human's side always starts at the top.
+    public private(set) var boardFlipped = true
     public private(set) var engineReady = false
     public var isNewGamePresented = false
 
@@ -82,7 +85,9 @@ public final class GameViewModel {
         self.playerSide = playerSide
         self.difficulty = difficulty
         settings.difficulty = difficulty
-        boardFlipped = playerSide == .black
+        // The human's side always starts at the top. The unflipped view has
+        // Black at the top, so flip it only when the human plays Red.
+        boardFlipped = playerSide == .red
 
         if engineReady {
             triggerComputerMoveIfNeeded()

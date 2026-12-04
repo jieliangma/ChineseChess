@@ -24,8 +24,14 @@ struct NewGameSheet: View {
             Text("新局")
                 .font(.title2.weight(.semibold))
 
-            Text("选择执子")
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text("选择执子")
+                    .font(.headline)
+                Spacer()
+                Text("你的棋子显示在棋盘上方")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             HStack(spacing: 12) {
                 sideCard(.red)
