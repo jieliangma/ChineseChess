@@ -1,0 +1,81 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+public final class AppSettings {
+    public var difficulty: Difficulty {
+        didSet {
+            defaults.set(difficulty.rawValue, forKey: Keys.difficulty)
+        }
+    }
+
+    public var maxThinkTimeSeconds: Int {
+        didSet {
+            let clamped = Self.clampThinkTime(maxThinkTimeSeconds)
+            defaults.set(clamped, forKey: Keys.maxThinkTime)
+            if clamped != maxThinkTimeSeconds {
+                maxThinkTimeSeconds = clamped
+            }
+        }
+    }
+
+    public var threads: Int {
+        didSet {
+            let clamped = Self.clampThreads(threads)
+            defaults.set(clamped, forKey: Keys.threads)
+            if clamped != threads {
+                threads = clamped
+            }
+        }
+    }
+
+    public var hashMB: Int {
+        didSet {
+            let clamped = Self.clampHash(hashMB)
+            defaults.set(clamped, forKey: Keys.hashMB)
+            if clamped != hashMB {
+                hashMB = clamped
+            }
+        }
+    }
+
+    private let defaults: UserDefaults
+
+    private enum Keys {
+        static let difficulty = "yi.settings.difficulty"
+        static let maxThinkTime = "yi.settings.maxThinkTimeSeconds"
+        static let threads = "yi.settings.threads"
+        static let hashMB = "yi.settings.hashMB"
+    }
+
+    private static let allowedThinkTimes = [3, 5, 10, 20]
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+
+        let savedDifficulty = defaults.string(forKey: Keys.difficulty)
+        difficulty = Difficulty(rawValue: savedDifficulty ?? "") ?? .grandmaster
+
+        let savedThinkTime = defaults.object(forKey: Keys.maxThinkTime) as? Int ?? 5
+        maxThinkTimeSeconds = Self.clampThinkTime(savedThinkTime)
+
+        let savedThreads = defaults.object(forKey: Keys.threads) as? Int
+        threads = Self.clampThreads(savedThreads ?? Hardware.performanceCoreCount)
+
+        let savedHash = defaults.object(forKey: Keys.hashMB) as? Int ?? 512
+        hashMB = Self.clampHash(savedHash)
+    }
+
+    private static func clampThinkTime(_ value: Int) -> Int {
+        allowedThinkTimes.contains(value) ? value : 5
+    }
+
+    private static func clampThreads(_ value: Int) -> Int {
+        min(max(value, 1), 8)
+    }
+
+    private static func clampHash(_ value: Int) -> Int {
+        min(max(value, 64), 2_048)
+    }
+}
