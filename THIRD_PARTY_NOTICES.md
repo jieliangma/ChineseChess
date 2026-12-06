@@ -1,25 +1,31 @@
 # Third-Party Notices
 
+The original code in this repository is licensed under the GNU General Public
+License, version 3. See `LICENSE`.
+
 ## Pikafish
 
 - Project: Pikafish
 - Source: https://github.com/official-pikafish/Pikafish
 - Version: tag `Pikafish-2026-09-06`, commit `4c17cee11f888ae1d48a9494f2e2239f019f0a1f`
 - License: GNU General Public License, version 3
-- Use here: built locally from source and bundled as a separate UCI executable.
+- Use here: downloaded and built locally from source by
+  `Scripts/fetch-engine.sh`, then bundled as a separate UCI executable.
+  The engine binary is not committed to this repository.
 - License text: `Vendor/Pikafish/LICENSE` and inside the app at
   `Contents/Resources/Pikafish/LICENSE`.
-
-This project is for the owner's local use only and is not distributed publicly.
 
 ## Pikafish NNUE network and training data
 
 - Network file: `pikafish.nnue`, matching the Pikafish 2026-09-06 release.
 - Network source: https://github.com/official-pikafish/Networks
-- Training data: Pika Xiangqi Zero (PX0) data, made available under the Open
-  Database License (ODbL).
-- License text: `Vendor/Pikafish/NNUE-License.md` and inside the app at
-  `Contents/Resources/Pikafish/NNUE-License.md`.
+- Training data: Pika Xiangqi Zero (PX0).
+- SHA256: `7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e`
+- License: see `Vendor/Pikafish/NNUE-License.md` and inside the app at
+  `Contents/Resources/Pikafish/NNUE-License.md`. The weights are only for legal
+  use and may not be used commercially without permission.
+- The weights file is not committed to this repository; it is downloaded from
+  the official release and verified by `Scripts/fetch-engine.sh`.
 
 ## Other
 
