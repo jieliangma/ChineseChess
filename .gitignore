@@ -3,6 +3,7 @@
 dist/
 .research/
 .superpowers/
+docs/
 Vendor/Pikafish/pikafish
 Vendor/Pikafish/pikafish.nnue
 Vendor/Pikafish/SHA256SUMS
