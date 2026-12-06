@@ -6,7 +6,7 @@
 
 一款原生 macOS 中国象棋 App：你与 **Pikafish（皮卡鱼）** 对弈。Pikafish 是当前最强的开源中国象棋引擎之一，以独立 UCI 进程运行，界面、规则和交互由 SwiftUI 实现。本项目以 GPL-3.0 开源。
 
-![弈 · 中国象棋](docs/images/app.png)
+![弈 · 中国象棋](Resources/Screenshot.png)
 
 ## 功能
 
