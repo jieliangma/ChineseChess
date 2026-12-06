@@ -1,6 +1,12 @@
 # 弈 · 中国象棋
 
-一款原生 macOS 中国象棋 App：你与 **Pikafish（皮卡鱼）** 对弈。Pikafish 是当前最强的开源中国象棋引擎之一，以独立 UCI 进程运行，界面、规则和交互由 SwiftUI 实现。
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey.svg)](#环境)
+[![Swift](https://img.shields.io/badge/Swift-6.0%2B-orange.svg)](https://swift.org)
+
+一款原生 macOS 中国象棋 App：你与 **Pikafish（皮卡鱼）** 对弈。Pikafish 是当前最强的开源中国象棋引擎之一，以独立 UCI 进程运行，界面、规则和交互由 SwiftUI 实现。本项目以 GPL-3.0 开源。
+
+![弈 · 中国象棋](docs/images/app.png)
 
 ## 功能
 
@@ -16,7 +22,7 @@
 
 ## 环境
 
-- macOS 14 或更高（开发机为 macOS 27 / Apple Silicon）。
+- macOS 14 或更高。
 - Xcode 27 或对应 Swift 6.4 工具链。
 - 仅构建 arm64；不包含 Intel 构建。
 - 网络用于首次下载/编译 Pikafish。
@@ -34,16 +40,25 @@ Scripts/build-app.sh
 open dist/弈.app
 ```
 
-`dist/弈.app` 使用本地 ad-hoc 签名，仅用于本机运行。
+也可以直接运行 `./setup.sh` 一次完成引擎准备和 App 构建。
 
-开发时可直接编译和运行测试：
+`dist/弈.app` 使用本地 ad-hoc 签名，仅用于本机运行；公开分发前请自行完成开发者签名与公证。
+
+开发时可直接编译：
 
 ```bash
 swift build
-swift test
 ```
 
 也可以直接用 Xcode 打开 `Package.swift`。注意：裸 SwiftPM 可执行文件不是完整的 `.app` bundle，macOS 可能将其识别为后台进程；要查看完整界面请使用 `Scripts/build-app.sh` 产出的 `dist/弈.app`。
+
+### 测试
+
+```bash
+swift test
+```
+
+需要真实引擎的集成测试会在 `Vendor/Pikafish/pikafish` 不存在时自动跳过；先运行 `Scripts/fetch-engine.sh` 可启用完整测试。
 
 ## 引擎与难度
 
@@ -51,6 +66,8 @@ Pikafish 以 UCI 子进程运行，不链接进 App。`Scripts/fetch-engine.sh` 
 
 - 引擎：`Pikafish-2026-09-06`（commit `4c17cee11f888ae1d48a9494f2e2239f019f0a1f`）
 - 权重：同版本官方 release 中的 `pikafish.nnue`，SHA256 校验后使用
+
+开发时可以用环境变量 `YI_ENGINE_DIR` 指向包含 `pikafish` 和 `pikafish.nnue` 的目录，覆盖默认查找顺序（App 内置资源 → 仓库 `Vendor/Pikafish`）。
 
 难度映射：
 
@@ -62,7 +79,7 @@ Pikafish 以 UCI 子进程运行，不链接进 App。`Scripts/fetch-engine.sh` 
 | 大师 | 每步 2 秒 |
 | 特级大师 | 默认每步 5 秒，可调 3/5/10/20 秒 |
 
-线程默认取性能核数量（当前机器 4），哈希默认 512 MB。线程/哈希改动在下次启动 App 时生效。
+线程默认取性能核数量，哈希默认 512 MB。线程/哈希改动在下次启动 App 时生效。
 
 ## 工程结构
 
@@ -76,12 +93,21 @@ Pikafish 以 UCI 子进程运行，不链接进 App。`Scripts/fetch-engine.sh` 
 
 v1 采用三次重复局面判和、120 个半回合无吃子判和；不做裁判级“长将/长捉”裁决。这是有意的规则简化，适用于人机对弈，不宣称符合正式竞赛裁判标准。
 
+## 贡献
+
+欢迎提交 Issue 和 Pull Request，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。参与本项目即表示同意遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+## 致谢
+
+- [Pikafish](https://github.com/official-pikafish/Pikafish)：中国象棋引擎。
+- [Pikafish Networks](https://github.com/official-pikafish/Networks)：NNUE 权重与训练数据。
+
 ## 许可
 
-本项目仅用于本人本地使用，不公开分发，不面向 Mac App Store。
+本项目以 [GNU General Public License v3.0](LICENSE) 发布，Copyright (C) 2026 马杰亮。
 
 - Pikafish：GPLv3，见 `Vendor/Pikafish/LICENSE`。
-- NNUE 权重：ODbL，见 `Vendor/Pikafish/NNUE-License.md`。
+- NNUE 权重：使用受 `Vendor/Pikafish/NNUE-License.md` 约束（禁止未经许可的商业使用）；权重不随仓库提交，由 `Scripts/fetch-engine.sh` 从官方 release 下载并校验 SHA256。
 - 完整第三方说明见 `THIRD_PARTY_NOTICES.md`。
 
-如果日后公开分发，必须重新评估 GPLv3 合规、源码提供、第三方声明和签名/公证流程。
+如果你分发打包好的 `.app`（其中包含 Pikafish 可执行文件），需要同时满足 Pikafish 的 GPLv3 义务（随附许可证并提供对应源代码）。`Scripts/fetch-engine.sh` 固定了引擎版本和 commit，可作为源码获取指引。此外，NNUE 权重受其自身许可约束，未经许可不得用于商业用途。
