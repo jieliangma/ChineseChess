@@ -74,7 +74,6 @@ struct GameView: View {
         .sheet(isPresented: $viewModel.isNewGamePresented) {
             NewGameSheet(
                 viewModel: viewModel,
-                initialSide: viewModel.playerSide,
                 initialDifficulty: viewModel.difficulty
             )
         }
@@ -86,7 +85,6 @@ struct GameView: View {
                 ) {
                     Task {
                         await viewModel.startNewGame(
-                            playerSide: viewModel.playerSide,
                             difficulty: viewModel.difficulty
                         )
                     }

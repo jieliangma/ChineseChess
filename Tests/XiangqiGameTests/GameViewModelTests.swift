@@ -14,7 +14,7 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake })
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
         try await waitUntil { vm.state.history.count == 2 }
@@ -31,7 +31,7 @@ final class GameViewModelTests: XCTestCase {
         fake.suspendsSearch = true
         let vm = GameViewModel(settings: settings, makeEngine: { fake })
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
         try await waitUntil { vm.isThinking }
@@ -43,7 +43,7 @@ final class GameViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isThinking)
     }
 
-    func testPlayerSideIsAlwaysAtTop() async {
+    func testPlayerIsRedMovesFirstAndStartsAtBottom() async throws {
         let settings = AppSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         let fake = FakeEngine(result: EngineSearchResult(
             bestMove: Move(uci: "h9g7")!,
@@ -51,22 +51,36 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake })
 
-        // Default: the human plays Red, so Red is at the top.
-        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), .red)
+        XCTAssertEqual(vm.playerSide, .red)
+        XCTAssertEqual(vm.state.sideToMove, .red)
+        XCTAssertFalse(vm.boardFlipped)
+        XCTAssertEqual(sideAtBottom(flipped: vm.boardFlipped), .red)
 
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
-        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), vm.playerSide)
+        await vm.startEngine()
+        await vm.startNewGame(difficulty: .grandmaster)
 
-        // The human plays Black, so Black is at the top even though the
-        // computer (Red) moves first.
-        await vm.startNewGame(playerSide: .black, difficulty: .grandmaster)
-        XCTAssertEqual(sideAtTop(flipped: vm.boardFlipped), vm.playerSide)
+        XCTAssertEqual(vm.playerSide, .red)
+        XCTAssertEqual(vm.state.sideToMove, .red)
+        XCTAssertFalse(vm.boardFlipped)
+        XCTAssertEqual(sideAtBottom(flipped: vm.boardFlipped), .red)
+        XCTAssertTrue(vm.state.history.isEmpty)
+
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(vm.state.history.isEmpty)
+        XCTAssertFalse(vm.isThinking)
+
+        vm.flipBoard()
+        XCTAssertEqual(sideAtBottom(flipped: vm.boardFlipped), .black)
+
+        await vm.startNewGame(difficulty: .grandmaster)
+        XCTAssertFalse(vm.boardFlipped)
+        XCTAssertEqual(sideAtBottom(flipped: vm.boardFlipped), .red)
     }
 
-    /// Mirrors `BoardGeometry`: an unflipped board shows Black at the top,
-    /// while a flipped board shows Red at the top.
-    private func sideAtTop(flipped: Bool) -> Side {
-        flipped ? .red : .black
+    /// Mirrors `BoardGeometry`: an unflipped board shows Red at the bottom,
+    /// while a flipped board shows Black at the bottom.
+    private func sideAtBottom(flipped: Bool) -> Side {
+        flipped ? .black : .red
     }
 
     func testHintReturnsLegalMove() async throws {
@@ -77,7 +91,7 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake })
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         await vm.hint()
         XCTAssertEqual(vm.hintMove, Move(uci: "h2e2"))
     }
@@ -93,7 +107,7 @@ final class GameViewModelTests: XCTestCase {
 
         let vm = GameViewModel(settings: settings, makeEngine: { fake })
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
 
@@ -112,7 +126,7 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
 
@@ -128,7 +142,7 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         // 炮二打马：h7 的黑炮正好作炮架。
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "h9")!)
@@ -146,7 +160,7 @@ final class GameViewModelTests: XCTestCase {
         ))
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
 
@@ -163,7 +177,7 @@ final class GameViewModelTests: XCTestCase {
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
         try await waitUntil { vm.state.history.count == 2 }
@@ -181,7 +195,7 @@ final class GameViewModelTests: XCTestCase {
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         await vm.hint()
 
         XCTAssertEqual(vm.hintMove, Move(uci: "h2e2"))
@@ -198,7 +212,7 @@ final class GameViewModelTests: XCTestCase {
         let vm = GameViewModel(settings: settings, makeEngine: { fake }, soundPlayer: sound)
 
         await vm.startEngine()
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
 
         vm.tap(Square(uci: "h2")!)
         vm.tap(Square(uci: "e2")!)
@@ -208,7 +222,7 @@ final class GameViewModelTests: XCTestCase {
         await vm.undo()
         XCTAssertEqual(sound.played, [.move, .move])
 
-        await vm.startNewGame(playerSide: .red, difficulty: .grandmaster)
+        await vm.startNewGame(difficulty: .grandmaster)
         XCTAssertEqual(sound.played, [.move, .move])
     }
 

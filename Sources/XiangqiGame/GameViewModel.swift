@@ -7,7 +7,7 @@ import XiangqiEngine
 @Observable
 public final class GameViewModel {
     public private(set) var state = GameState()
-    public private(set) var playerSide: Side = .red
+    public let playerSide: Side = .red
     public var difficulty: Difficulty
     public private(set) var selectedSquare: Square?
     public private(set) var legalTargets: Set<Square> = []
@@ -17,9 +17,9 @@ public final class GameViewModel {
     public private(set) var engineInfo: EngineInfo?
     public private(set) var errorMessage: String?
     // The unflipped board has Red at the bottom and Black at the top.
-    // Flipping puts Red at the top. A new game flips it exactly when the
-    // human plays Red, so the human's side always starts at the top.
-    public private(set) var boardFlipped = true
+    // The player is always Red and moves first, so new games start
+    // unflipped; the user can still flip the board manually.
+    public private(set) var boardFlipped = false
     public private(set) var engineReady = false
     public var isNewGamePresented = false
 
@@ -69,7 +69,7 @@ public final class GameViewModel {
         }
     }
 
-    public func startNewGame(playerSide: Side, difficulty: Difficulty) async {
+    public func startNewGame(difficulty: Difficulty) async {
         searchGeneration &+= 1
         isThinking = false
         isHinting = false
@@ -85,12 +85,9 @@ public final class GameViewModel {
         }
 
         state = GameState()
-        self.playerSide = playerSide
         self.difficulty = difficulty
         settings.difficulty = difficulty
-        // The human's side always starts at the top. The unflipped view has
-        // Black at the top, so flip it only when the human plays Red.
-        boardFlipped = playerSide == .red
+        boardFlipped = false
 
         if engineReady {
             triggerComputerMoveIfNeeded()

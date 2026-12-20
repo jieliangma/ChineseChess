@@ -129,7 +129,7 @@ struct SidebarView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
-            Text(viewModel.playerSide == .red ? "你执红" : "你执黑")
+            Text("你执红先手")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
