@@ -44,6 +44,16 @@ open dist/弈.app
 
 `dist/弈.app` 使用本地 ad-hoc 签名，仅用于本机运行；公开分发前请自行完成开发者签名与公证。
 
+### GitHub Actions 打包
+
+CI 的 `Package macOS App` 任务会在推送、Pull Request 和手动触发时构建 Release 版 `弈.app`，把带校验文件的 `Yi-macOS-arm64.zip` 上传为 Actions Artifact。推送 `v` 开头的标签（例如 `git tag v1.0.0 && git push origin v1.0.0`）时，同一个 zip 还会自动附加到对应的 GitHub Release。
+
+由于产物只做了 ad-hoc 签名、未经开发者签名与公证，首次从网络下载后需在「系统设置 → 隐私与安全性」中点击「仍要打开」，或执行：
+
+```bash
+xattr -dr com.apple.quarantine 弈.app
+```
+
 开发时用 Xcode 打开 `Yi.xcodeproj`，选择 `Yi` scheme 后直接运行即可；命令行构建：
 
 ```bash

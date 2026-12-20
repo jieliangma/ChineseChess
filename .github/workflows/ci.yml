@@ -3,18 +3,23 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build-test:
     name: Build & Test
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Show toolchain
         run: |
@@ -26,3 +31,72 @@ jobs:
 
       - name: Test
         run: xcodebuild -project Yi.xcodeproj -scheme Yi -configuration Debug -destination 'platform=macOS' test
+
+  package:
+    name: Package macOS App
+    needs: build-test
+    runs-on: xcode-27
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show toolchain
+        run: |
+          uname -m
+          xcodebuild -version
+          swift --version
+          if [[ "$(uname -m)" != "arm64" ]]; then
+            echo "Expected an arm64 runner, got $(uname -m)" >&2
+            exit 1
+          fi
+
+      - name: Restore Pikafish engine cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            Vendor/Pikafish/pikafish
+            Vendor/Pikafish/pikafish.nnue
+            Vendor/Pikafish/SHA256SUMS
+          key: pikafish-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Scripts/fetch-engine.sh') }}
+
+      - name: Build app bundle
+        run: Scripts/build-app.sh
+
+      - name: Verify app bundle
+        run: |
+          APP="dist/弈.app"
+          EXE="$APP/Contents/MacOS/Yi"
+          ENGINE="$APP/Contents/Resources/Pikafish/pikafish"
+          file "$EXE" "$ENGINE"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+          printf 'uci\nquit\n' | "$ENGINE" | grep -qx 'uciok'
+
+      - name: Package app bundle
+        run: |
+          ditto -c -k --keepParent "dist/弈.app" dist/Yi-macOS-arm64.zip
+          (cd dist && shasum -a 256 Yi-macOS-arm64.zip > Yi-macOS-arm64.zip.sha256)
+          cat dist/Yi-macOS-arm64.zip.sha256
+
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: Yi-macOS-arm64
+          path: |
+            dist/Yi-macOS-arm64.zip
+            dist/Yi-macOS-arm64.zip.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          ASSETS=("dist/Yi-macOS-arm64.zip" "dist/Yi-macOS-arm64.zip.sha256")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "弈 ${TAG}" --generate-notes
+          fi
