@@ -26,7 +26,7 @@ struct PieceView: View {
 
             Circle()
                 .strokeBorder(
-                    piece.side == .red ? Theme.red : Theme.black,
+                    accentColor,
                     lineWidth: max(1.5, diameter * 0.032)
                 )
                 .padding(diameter * 0.065)
@@ -34,7 +34,7 @@ struct PieceView: View {
             Text(character)
                 .font(.custom("Kaiti SC", size: diameter * 0.46))
                 .fontWeight(.semibold)
-                .foregroundStyle(piece.side == .red ? Theme.red : Theme.black)
+                .foregroundStyle(accentColor)
                 .shadow(color: .white.opacity(0.35), radius: 0.5, y: 0.5)
         }
         .frame(width: diameter, height: diameter)
@@ -46,8 +46,9 @@ struct PieceView: View {
         .overlay {
             if isSelected {
                 Circle()
-                    .stroke(Theme.gold, lineWidth: max(2, diameter * 0.055))
-                    .shadow(color: Theme.gold.opacity(0.6), radius: 4)
+                    .stroke(accentColor, lineWidth: max(2, diameter * 0.055))
+                    .scaleEffect(1.08)
+                    .shadow(color: accentColor.opacity(0.55), radius: 5)
             }
         }
         .overlay {
@@ -69,6 +70,10 @@ struct PieceView: View {
             pulse = newValue
         }
         .accessibilityHidden(true)
+    }
+
+    private var accentColor: Color {
+        Theme.pieceColor(for: piece.side)
     }
 
     private var character: String {

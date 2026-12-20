@@ -1,4 +1,5 @@
 import SwiftUI
+import XiangqiCore
 
 enum Theme {
     static let boardLight = Color(red: 0.94, green: 0.82, blue: 0.60)
@@ -10,6 +11,10 @@ enum Theme {
     static let red = Color(red: 0.66, green: 0.10, blue: 0.08)
     static let black = Color(red: 0.12, green: 0.10, blue: 0.08)
     static let gold = Color(red: 0.78, green: 0.62, blue: 0.22)
+
+    static func pieceColor(for side: Side) -> Color {
+        side == .red ? red : black
+    }
 
     static var boardGradient: LinearGradient {
         LinearGradient(

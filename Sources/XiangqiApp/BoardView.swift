@@ -31,6 +31,13 @@ struct BoardView: View {
             .sorted { $0.square.index < $1.square.index }
     }
 
+    private var selectionColor: Color {
+        guard let selectedSquare, let side = board[selectedSquare]?.side else {
+            return Theme.gold
+        }
+        return Theme.pieceColor(for: side)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let geometry = BoardGeometry(size: proxy.size, flipped: flipped)
@@ -173,13 +180,18 @@ struct BoardView: View {
     @ViewBuilder
     private func lastMoveMarkers(_ geometry: BoardGeometry) -> some View {
         if let lastMove {
-            ForEach([lastMove.from, lastMove.to], id: \.self) { square in
-                Circle()
-                    .stroke(Theme.gold.opacity(0.9), lineWidth: max(2, geometry.cell * 0.035))
-                    .frame(width: geometry.cell * 0.92, height: geometry.cell * 0.92)
-                    .position(geometry.point(for: square))
-            }
-            .allowsHitTesting(false)
+            let color = board[lastMove.to]
+                .map { Theme.pieceColor(for: $0.side) } ?? Theme.gold
+            Circle()
+                .fill(color.opacity(0.82))
+                .frame(width: geometry.cell * 0.18, height: geometry.cell * 0.18)
+                .position(geometry.point(for: lastMove.from))
+                .allowsHitTesting(false)
+            Circle()
+                .stroke(color, lineWidth: max(2, geometry.cell * 0.035))
+                .frame(width: geometry.cell * 0.92, height: geometry.cell * 0.92)
+                .position(geometry.point(for: lastMove.to))
+                .allowsHitTesting(false)
         }
     }
 
@@ -239,13 +251,14 @@ struct BoardView: View {
         ) { square in
             if board[square] == nil {
                 Circle()
-                    .fill(Theme.gold.opacity(0.82))
+                    .fill(selectionColor.opacity(0.85))
                     .frame(width: geometry.cell * 0.18, height: geometry.cell * 0.18)
                     .position(geometry.point(for: square))
             } else {
                 Circle()
-                    .stroke(Theme.gold, lineWidth: max(2, geometry.cell * 0.035))
+                    .stroke(selectionColor, lineWidth: max(2, geometry.cell * 0.035))
                     .frame(width: geometry.cell * 0.86, height: geometry.cell * 0.86)
+                    .shadow(color: selectionColor.opacity(0.35), radius: 3)
                     .position(geometry.point(for: square))
             }
         }
