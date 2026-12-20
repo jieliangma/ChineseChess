@@ -10,7 +10,6 @@ enum Theme {
     static let ivoryShadow = Color(red: 0.84, green: 0.73, blue: 0.53)
     static let red = Color(red: 0.66, green: 0.10, blue: 0.08)
     static let black = Color(red: 0.12, green: 0.10, blue: 0.08)
-    static let gold = Color(red: 0.78, green: 0.62, blue: 0.22)
 
     static func pieceColor(for side: Side) -> Color {
         side == .red ? red : black

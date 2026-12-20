@@ -33,7 +33,7 @@ struct BoardView: View {
 
     private var selectionColor: Color {
         guard let selectedSquare, let side = board[selectedSquare]?.side else {
-            return Theme.gold
+            return Theme.pieceColor(for: sideToMove)
         }
         return Theme.pieceColor(for: side)
     }
@@ -181,7 +181,8 @@ struct BoardView: View {
     private func lastMoveMarkers(_ geometry: BoardGeometry) -> some View {
         if let lastMove {
             let color = board[lastMove.to]
-                .map { Theme.pieceColor(for: $0.side) } ?? Theme.gold
+                .map { Theme.pieceColor(for: $0.side) }
+                ?? Theme.pieceColor(for: sideToMove.opponent)
             Circle()
                 .fill(color.opacity(0.82))
                 .frame(width: geometry.cell * 0.18, height: geometry.cell * 0.18)
@@ -272,13 +273,14 @@ struct BoardView: View {
                 let from = geometry.point(for: hintMove.from)
                 let to = geometry.point(for: hintMove.to)
                 let lineWidth = max(3, geometry.cell * 0.06)
+                let color = Theme.pieceColor(for: sideToMove)
 
                 var line = Path()
                 line.move(to: from)
                 line.addLine(to: to)
                 context.stroke(
                     line,
-                    with: .color(Theme.gold.opacity(0.7)),
+                    with: .color(color.opacity(0.7)),
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
 
@@ -300,7 +302,7 @@ struct BoardView: View {
                     y: to.y - headLength * CGFloat(sin(angle + spread))
                 ))
                 head.closeSubpath()
-                context.fill(head, with: .color(Theme.gold.opacity(0.8)))
+                context.fill(head, with: .color(color.opacity(0.8)))
             }
             .allowsHitTesting(false)
         }
