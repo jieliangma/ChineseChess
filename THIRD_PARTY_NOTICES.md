@@ -27,6 +27,15 @@ License, version 3. See `LICENSE`.
 - The weights file is not committed to this repository; it is downloaded from
   the official release and verified by `Scripts/fetch-engine.sh`.
 
+## Bundled sounds
+
+- `Resources/Sounds/move.wav` and `Resources/Sounds/capture.wav`: wooden piece
+  knock effects synthesized procedurally for this project; no third-party
+  samples are used.
+- `Resources/Sounds/check.wav` and `Resources/Sounds/in-check.wav`: “将军” and
+  “被将军” prompts generated with the macOS `say` command (Tingting zh-CN
+  voice).
+
 ## Other
 
 The SwiftUI interface, Xiangqi rules engine, UCI client, and game flow use only

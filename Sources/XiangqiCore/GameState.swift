@@ -54,6 +54,10 @@ public struct GameState: Sendable {
         MoveGenerator.isInCheck(sideToMove, in: board)
     }
 
+    public func isSelfCheckMove(_ move: Move) -> Bool {
+        MoveGenerator.wouldLeaveKingInCheck(move, side: sideToMove, in: board)
+    }
+
     public var legalMoves: [Move] {
         MoveGenerator.legalMoves(side: sideToMove, in: board)
     }

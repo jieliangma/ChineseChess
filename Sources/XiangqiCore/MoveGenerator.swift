@@ -23,6 +23,16 @@ public enum MoveGenerator {
         return board.isAttacked(king, by: side.opponent)
     }
 
+    public static func wouldLeaveKingInCheck(_ move: Move, side: Side, in board: Board) -> Bool {
+        guard pseudoLegalMoves(side: side, in: board).contains(move) else {
+            return false
+        }
+        var working = board
+        let captured = working.make(move)
+        defer { working.unmake(move, captured: captured) }
+        return isInCheck(side, in: working)
+    }
+
     private static func pseudoLegalMoves(side: Side, in board: Board) -> [Move] {
         var result: [Move] = []
         let enemyKing = board.kingSquare(for: side.opponent)

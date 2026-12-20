@@ -9,6 +9,10 @@
 /* Begin PBXBuildFile section */
 		AA000000000000000000000B /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000009 /* AppIcon.icns */; };
 		AA000000000000000000000C /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000A /* THIRD_PARTY_NOTICES.md */; };
+		AA0000000000000000000012 /* move.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000D /* move.wav */; };
+		AA0000000000000000000013 /* capture.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000E /* capture.wav */; };
+		AA0000000000000000000014 /* check.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000000F /* check.wav */; };
+		AA0000000000000000000015 /* in-check.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000010 /* in-check.wav */; };
 		B20000000000000000000009 /* libXiangqiCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* libXiangqiCore.a */; };
 		B30000000000000000000009 /* libXiangqiCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* libXiangqiCore.a */; };
 		B3000000000000000000000A /* libXiangqiEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000005 /* libXiangqiEngine.a */; };
@@ -114,6 +118,10 @@
 		AA0000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000009 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		AA000000000000000000000A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
+		AA000000000000000000000D /* move.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = move.wav; sourceTree = "<group>"; };
+		AA000000000000000000000E /* capture.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = capture.wav; sourceTree = "<group>"; };
+		AA000000000000000000000F /* check.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = check.wav; sourceTree = "<group>"; };
+		AA0000000000000000000010 /* in-check.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = in-check.wav; sourceTree = "<group>"; };
 		B10000000000000000000005 /* libXiangqiCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libXiangqiCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000005 /* libXiangqiEngine.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libXiangqiEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B30000000000000000000005 /* libXiangqiGame.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libXiangqiGame.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -261,8 +269,20 @@
 			children = (
 				AA0000000000000000000008 /* Info.plist */,
 				AA0000000000000000000009 /* AppIcon.icns */,
+				AA0000000000000000000011 /* Sounds */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000011 /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				AA000000000000000000000D /* move.wav */,
+				AA000000000000000000000E /* capture.wav */,
+				AA000000000000000000000F /* check.wav */,
+				AA0000000000000000000010 /* in-check.wav */,
+			);
+			path = Sounds;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -476,6 +496,10 @@
 			files = (
 				AA000000000000000000000B /* AppIcon.icns in Resources */,
 				AA000000000000000000000C /* THIRD_PARTY_NOTICES.md in Resources */,
+				AA0000000000000000000012 /* move.wav in Resources */,
+				AA0000000000000000000013 /* capture.wav in Resources */,
+				AA0000000000000000000014 /* check.wav in Resources */,
+				AA0000000000000000000015 /* in-check.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

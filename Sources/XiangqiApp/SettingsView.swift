@@ -29,6 +29,7 @@ struct SettingsView: View {
 
             Section("声音") {
                 Toggle("走子音效", isOn: $settings.soundEnabled)
+                Toggle("语音提醒", isOn: $settings.voiceEnabled)
             }
 
             Section {

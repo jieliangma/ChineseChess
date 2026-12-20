@@ -45,6 +45,10 @@ for file in \
     "$APP/Contents/MacOS/Yi" \
     "$APP/Contents/Info.plist" \
     "$APP/Contents/Resources/AppIcon.icns" \
+    "$APP/Contents/Resources/move.wav" \
+    "$APP/Contents/Resources/capture.wav" \
+    "$APP/Contents/Resources/check.wav" \
+    "$APP/Contents/Resources/in-check.wav" \
     "$APP/Contents/Resources/Pikafish/pikafish" \
     "$APP/Contents/Resources/Pikafish/pikafish.nnue"; do
     if [[ ! -s "$file" ]]; then

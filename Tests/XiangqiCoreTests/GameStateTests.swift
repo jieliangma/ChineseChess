@@ -57,4 +57,23 @@ final class GameStateTests: XCTestCase {
         let fen = "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 7 23"
         XCTAssertEqual(try GameState(fen: fen).fen, fen)
     }
+
+    func testSelfCheckMoveDetectsPinnedPiece() throws {
+        let game = try GameState(fen: "4k4/9/9/9/4r4/9/9/4R4/9/4K4 w - - 0 1")
+        let before = game.fen
+        XCTAssertTrue(game.isSelfCheckMove(Move(uci: "e2d2")!))
+        XCTAssertFalse(game.isSelfCheckMove(Move(uci: "e2e3")!))
+        XCTAssertFalse(game.isSelfCheckMove(Move(uci: "e2e5")!))
+        XCTAssertFalse(game.isSelfCheckMove(Move(uci: "e2h5")!))
+        XCTAssertEqual(game.fen, before)
+    }
+
+    func testSelfCheckMoveDetectsIgnoringCheck() throws {
+        let game = try GameState(fen: "4k4/9/9/9/4r4/9/9/R8/9/4K4 w - - 0 1")
+        let before = game.fen
+        XCTAssertTrue(game.isSelfCheckMove(Move(uci: "a2b2")!))
+        XCTAssertTrue(game.isSelfCheckMove(Move(uci: "e0e1")!))
+        XCTAssertFalse(game.isSelfCheckMove(Move(uci: "e0d0")!))
+        XCTAssertEqual(game.fen, before)
+    }
 }

@@ -6,7 +6,7 @@ import XiangqiEngine
 @MainActor
 @Observable
 public final class GameViewModel {
-    public private(set) var state = GameState()
+    public private(set) var state: GameState
     public let playerSide: Side = .red
     public var difficulty: Difficulty
     public private(set) var selectedSquare: Square?
@@ -27,6 +27,7 @@ public final class GameViewModel {
 
     private let makeEngine: @MainActor () throws -> any EngineProtocol
     private let soundPlayer: (any MoveSoundPlaying)?
+    private let voiceAnnouncer: (any VoiceAnnouncing)?
     private var engine: (any EngineProtocol)?
     private var searchGeneration = 0
     private var engineRestartAttempted = false
@@ -39,11 +40,15 @@ public final class GameViewModel {
     public init(
         settings: AppSettings,
         makeEngine: @escaping @MainActor () throws -> any EngineProtocol,
-        soundPlayer: (any MoveSoundPlaying)? = nil
+        soundPlayer: (any MoveSoundPlaying)? = nil,
+        voiceAnnouncer: (any VoiceAnnouncing)? = nil,
+        initialState: GameState = GameState()
     ) {
         self.settings = settings
         self.makeEngine = makeEngine
         self.soundPlayer = soundPlayer
+        self.voiceAnnouncer = voiceAnnouncer
+        self.state = initialState
         self.difficulty = settings.difficulty
     }
 
@@ -113,6 +118,11 @@ public final class GameViewModel {
         guard let from = selectedSquare,
               legalTargets.contains(square),
               let move = state.legalMoves(from: from).first(where: { $0.to == square }) else {
+            if let from = selectedSquare,
+               settings.voiceEnabled,
+               state.isSelfCheckMove(Move(from: from, to: square)) {
+                voiceAnnouncer?.announce(.inCheck)
+            }
             selectedSquare = nil
             legalTargets = []
             return
@@ -121,6 +131,7 @@ public final class GameViewModel {
         do {
             let record = try state.makeMove(move)
             playSound(for: record)
+            announceCheckIfNeeded(for: record)
             selectedSquare = nil
             legalTargets = []
             hintMove = nil
@@ -291,6 +302,13 @@ public final class GameViewModel {
         soundPlayer?.play(record.captured == nil ? .move : .capture)
     }
 
+    private func announceCheckIfNeeded(for record: MoveRecord) {
+        guard settings.voiceEnabled, record.wasCheck else {
+            return
+        }
+        voiceAnnouncer?.announce(.check)
+    }
+
     private func triggerComputerMoveIfNeeded() {
         guard engineReady,
               engine != nil,
@@ -381,6 +399,7 @@ public final class GameViewModel {
             do {
                 let record = try state.makeMove(chosen)
                 playSound(for: record)
+                announceCheckIfNeeded(for: record)
             } catch {
                 isThinking = false
                 errorMessage = "无法应用引擎走法"

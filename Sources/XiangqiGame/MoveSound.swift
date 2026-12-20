@@ -1,6 +1,15 @@
-public enum MoveSound: Equatable, Sendable {
+public enum MoveSound: Equatable, Sendable, CaseIterable {
     case move
     case capture
+
+    public var resourceName: String {
+        switch self {
+        case .move:
+            return "move"
+        case .capture:
+            return "capture"
+        }
+    }
 }
 
 @MainActor
