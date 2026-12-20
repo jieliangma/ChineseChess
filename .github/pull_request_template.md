@@ -8,8 +8,8 @@
 
 ## 测试情况
 
-- [ ] `swift build` 通过
-- [ ] `swift test` 通过
+- [ ] `xcodebuild -project Yi.xcodeproj -scheme Yi build` 通过
+- [ ] `xcodebuild -project Yi.xcodeproj -scheme Yi test` 通过
 - [ ] 新增/更新了相关测试
 
 ## 检查清单

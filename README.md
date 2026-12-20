@@ -44,19 +44,21 @@ open dist/弈.app
 
 `dist/弈.app` 使用本地 ad-hoc 签名，仅用于本机运行；公开分发前请自行完成开发者签名与公证。
 
-开发时可直接编译：
+开发时用 Xcode 打开 `Yi.xcodeproj`，选择 `Yi` scheme 后直接运行即可；命令行构建：
 
 ```bash
-swift build
+xcodebuild -project Yi.xcodeproj -scheme Yi build
 ```
 
-也可以直接用 Xcode 打开 `Package.swift`。注意：裸 SwiftPM 可执行文件不是完整的 `.app` bundle，macOS 可能将其识别为后台进程；要查看完整界面请使用 `Scripts/build-app.sh` 产出的 `dist/弈.app`。
+`Scripts/build-app.sh` 内部调用 `xcodebuild` 生成 Release 版本，由工程的 `Bundle Pikafish` 构建阶段（`Scripts/bundle-engine.sh`）把 Pikafish、权重和许可证打包进 App，并输出到 `dist/弈.app`。
 
 ### 测试
 
 ```bash
-swift test
+xcodebuild -project Yi.xcodeproj -scheme Yi test
 ```
+
+也可以在 Xcode 中按 ⌘U 运行全部测试。
 
 需要真实引擎的集成测试会在 `Vendor/Pikafish/pikafish` 不存在时自动跳过；先运行 `Scripts/fetch-engine.sh` 可启用完整测试。
 
@@ -83,6 +85,7 @@ Pikafish 以 UCI 子进程运行，不链接进 App。`Scripts/fetch-engine.sh` 
 
 ## 工程结构
 
+- `Yi.xcodeproj`：Xcode 工程（`XiangqiCore` / `XiangqiEngine` / `XiangqiGame` 静态库模块、`Yi` App target、三个测试 target 和共享的 `Yi` scheme）。
 - `Sources/XiangqiCore`：棋盘、FEN、走法、攻击判定、中文记谱、局面与胜负规则。
 - `Sources/XiangqiEngine`：UCI 协议解析和 Pikafish 子进程客户端。
 - `Sources/XiangqiGame`：难度、设置、引擎定位、游戏流程 ViewModel。

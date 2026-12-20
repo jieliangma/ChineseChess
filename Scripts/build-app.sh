@@ -5,7 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VENDOR="$ROOT/Vendor/Pikafish"
 APP="$ROOT/dist/弈.app"
-INFO_TEMPLATE="$ROOT/Resources/Info.plist.template"
+PROJECT="$ROOT/Yi.xcodeproj"
+SCHEME="Yi"
+BUILD_DIR="$ROOT/.build/xcode"
+BUILT_APP="$BUILD_DIR/Build/Products/Release/Yi.app"
 ICON="$ROOT/Resources/AppIcon.icns"
 
 "$ROOT/Scripts/fetch-engine.sh"
@@ -15,7 +18,6 @@ for file in \
     "$VENDOR/pikafish.nnue" \
     "$VENDOR/LICENSE" \
     "$VENDOR/SHA256SUMS" \
-    "$INFO_TEMPLATE" \
     "$ICON"; do
     if [[ ! -s "$file" ]]; then
         echo "Missing required file: $file" >&2
@@ -23,36 +25,34 @@ for file in \
     fi
 done
 
-swift build -c release --package-path "$ROOT"
-BIN_DIR="$(swift build -c release --package-path "$ROOT" --show-bin-path)"
-BIN="$BIN_DIR/Yi"
-if [[ ! -x "$BIN" ]]; then
-    echo "Release executable not found at $BIN" >&2
+xcodebuild \
+    -project "$PROJECT" \
+    -scheme "$SCHEME" \
+    -configuration Release \
+    -derivedDataPath "$BUILD_DIR" \
+    build
+
+if [[ ! -d "$BUILT_APP" ]]; then
+    echo "Release app not found at $BUILT_APP" >&2
     exit 1
 fi
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Pikafish"
+mkdir -p "$ROOT/dist"
+cp -R "$BUILT_APP" "$APP"
 
-cp "$BIN" "$APP/Contents/MacOS/Yi"
-chmod +x "$APP/Contents/MacOS/Yi"
+for file in \
+    "$APP/Contents/MacOS/Yi" \
+    "$APP/Contents/Info.plist" \
+    "$APP/Contents/Resources/AppIcon.icns" \
+    "$APP/Contents/Resources/Pikafish/pikafish" \
+    "$APP/Contents/Resources/Pikafish/pikafish.nnue"; do
+    if [[ ! -s "$file" ]]; then
+        echo "Built app is missing required file: $file" >&2
+        exit 1
+    fi
+done
 
-cp "$VENDOR/pikafish" "$APP/Contents/Resources/Pikafish/pikafish"
-chmod +x "$APP/Contents/Resources/Pikafish/pikafish"
-cp "$VENDOR/pikafish.nnue" "$APP/Contents/Resources/Pikafish/pikafish.nnue"
-cp "$VENDOR/LICENSE" "$APP/Contents/Resources/Pikafish/LICENSE"
-cp "$VENDOR/SHA256SUMS" "$APP/Contents/Resources/Pikafish/SHA256SUMS"
-
-if [[ -s "$VENDOR/NNUE-License.md" ]]; then
-    cp "$VENDOR/NNUE-License.md" "$APP/Contents/Resources/Pikafish/NNUE-License.md"
-fi
-if [[ -s "$VENDOR/README.md" ]]; then
-    cp "$VENDOR/README.md" "$APP/Contents/Resources/Pikafish/README.md"
-fi
-
-cp "$ICON" "$APP/Contents/Resources/AppIcon.icns"
-cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
-cp "$INFO_TEMPLATE" "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
 codesign --force --sign - "$APP/Contents/Resources/Pikafish/pikafish" >/dev/null
